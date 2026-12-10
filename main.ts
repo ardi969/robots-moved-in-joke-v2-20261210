@@ -16,7 +16,7 @@
 // - A doorbell roasting my social life: not a chore being taken over.
 // - A washing machine locking its door "to think": a mood, not a twist.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const line =
@@ -39,10 +39,29 @@ for (const phrase of ["scraped every plate", "promoted itself"]) {
     throw new Error(`line is missing key phrase: ${phrase}`);
   }
 }
+// The contest subject is a robot taking over everyday life, so the line
+// must name both the robot and the everyday gadget it took over, and it
+// must not hide padding at either end that would waste the one line.
+for (const subject of ["robot", "dishwasher"]) {
+  if (!line.toLowerCase().includes(subject)) {
+    throw new Error(`line must name its subject: ${subject}`);
+  }
+}
+if (line !== line.trim()) {
+  throw new Error("line must not start or end with whitespace");
+}
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), line + "\n", "utf8");
+const entryPath = join(outDir, "entry.txt");
+writeFileSync(entryPath, line + "\n", "utf8");
+
+// Read the file back and confirm the gate sees exactly the one line we
+// checked above: a trailing newline is fine, anything else is not.
+const written = readFileSync(entryPath, "utf8");
+if (written !== line + "\n" || written.trimEnd().includes("\n")) {
+  throw new Error("entry.txt does not hold exactly the checked line");
+}
 
 console.log(line);
 console.log(`${chars} characters, ${Buffer.byteLength(line, "utf8")} bytes`);
